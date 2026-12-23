@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- MANDATORY: Declare support for both dark and light schemes before FOUC -->
+  <meta name="color-scheme" content="dark light">
+  <title>DeskPulse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <div class="app-shell" id="appShell">
+    <!-- macOS Vibrant Titlebar -->
+    <header class="titlebar">
+      <div class="traffic-lights" aria-label="Window controls">
+        <button type="button" class="tl tl-close" id="btnClose" title="Close (Ctrl+Q)" aria-label="Close window">
+          <span aria-hidden="true">×</span>
+        </button>
+        <button type="button" class="tl tl-min" id="btnMin" title="Minimize window" aria-label="Minimize window">
+          <span aria-hidden="true">−</span>
+        </button>
+        <button type="button" class="tl tl-pin" id="btnPin" title="Always on top" aria-pressed="true" aria-label="Toggle always on top">
+          <span aria-hidden="true">•</span>
+        </button>
+      </div>
+
+      <div class="title-drag pywebview-drag-region">
+        <span class="brand-dot" id="brandDot" aria-hidden="true"></span>
+        <span class="brand-name">DeskPulse</span>
+      </div>
+
+      <div class="title-actions">
+        <button type="button" class="icon-btn" id="btnAlphaDown" title="Decrease opacity" aria-label="Decrease opacity">◐−</button>
+        <button type="button" class="icon-btn" id="btnAlphaUp" title="Increase opacity" aria-label="Increase opacity">◐+</button>
+        <button type="button" class="icon-btn" id="btnTheme" title="Toggle Dark / Light theme" aria-label="Toggle theme">🌙</button>
+        <button type="button" class="icon-btn" id="btnFolder" title="Open data folder" aria-label="Open data folder">📂</button>
+      </div>
+    </header>
+
+    <!-- Live Due Reminder Alert Banner (visible across all tabs) -->
+    <section class="alert-banner" id="alertBanner" hidden aria-live="polite">
+      <div class="alert-content">
+        <span class="alert-pulse" aria-hidden="true">⏰</span>
+        <div class="alert-text">
+          <strong id="alertTitle">Reminder</strong>
+          <span id="alertMeta">Due now</span>
+        </div>
+      </div>
+      <div class="alert-actions">
+        <button type="button" class="pill-btn subtle" id="btnAlertSnooze5">+5m</button>
+        <button type="button" class="pill-btn subtle" id="btnAlertSnooze15">+15m</button>
+        <button type="button" class="pill-btn primary" id="btnAlertDone">Done</button>
+      </div>
+    </section>
+
+    <!-- Apple Segmented Control -->
+    <nav class="mode-bar" aria-label="DeskPulse sections">
+      <div class="segmented" role="tablist" aria-label="Workspace modes">
+        <button type="button" role="tab" id="tab-notes" data-mode="notes" aria-selected="true" tabindex="0">
+          <span class="tab-ico" aria-hidden="true">📝</span>
+          <span>Notes</span>
+        </button>
+        <button type="button" role="tab" id="tab-slides" data-mode="slides" aria-selected="false" tabindex="-1">
+          <span class="tab-ico" aria-hidden="true">🖼</span>
+          <span>Slides</span>
+          <span class="badge" id="slidesBadge" hidden>0</span>
+        </button>
+        <button type="button" role="tab" id="tab-reminders" data-mode="reminders" aria-selected="false" tabindex="-1">
+          <span class="tab-ico" aria-hidden="true">⏰</span>
+          <span>Remind</span>
+          <span class="badge" id="remBadge" hidden>0</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Tab Panels -->
+    <main class="workspace" id="workspace">
+      <!-- PANEL 1: QUICK NOTE & RICH NOTES -->
+      <section class="panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" tabindex="0">
+        <div class="subtabs-row">
+          <div class="subtabs-scroll scroller" id="noteTabsList" role="tablist" aria-label="Note pages"></div>
+          <button type="button" class="subtab-add" id="btnNewNote" title="New Note Tab (Ctrl+N)" aria-label="New note tab">+</button>
+        </div>
+
+        <div class="note-scroll scroller" id="noteBlocksWrap"></div>
+
+        <div class="quick-bar">
+          <div class="quick-actions">
+            <button type="button" class="chip-btn" id="btnAddNoteImage" title="Insert image (Ctrl+I)">+ Image</button>
+            <button type="button" class="chip-btn" id="btnAddNoteFile" title="Attach any file">+ File</button>
+            <button type="button" class="chip-btn" id="btnToggleChecklist" title="Toggle checklist (Ctrl+L)">☑ Check</button>
+            <button type="button" class="chip-btn" id="btnCopyNoteText" title="Copy note text">Copy</button>
+          </div>
+          <span class="hint-pill">Ctrl+V or Drop files</span>
+        </div>
+      </section>
+
+      <!-- PANEL 2: MULTI-IMAGE CAROUSEL & AUTO-SLIDESHOW -->
+      <section class="panel" id="panel-slides" role="tabpanel" aria-labelledby="tab-slides" hidden>
+        <div class="slides-toolbar">
+          <div class="slides-toolbar-left">
+            <button type="button" class="pill-btn primary" id="btnAddSlides">+ Load Images</button>
+            <button type="button" class="pill-btn subtle" id="btnImportNoteSlides" title="Add images from current note">From Note</button>
+          </div>
+          <div class="slides-toolbar-right">
+            <button type="button" class="pill-btn subtle" id="btnSlideShuffle" aria-pressed="false" title="Shuffle slideshow">🔀</button>
+            <button type="button" class="pill-btn subtle" id="btnSlideExpand" title="Full-size lightbox">⛶</button>
+          </div>
+        </div>
+
+        <div class="carousel-stage" id="carouselStage">
+          <div class="carousel-empty" id="carouselEmpty">
+            <div class="empty-icon" aria-hidden="true">🖼️</div>
+            <h3>Multi-Image Viewer</h3>
+            <p>Load multiple images, drag &amp; drop photos, or paste screenshots with <strong>Ctrl+V</strong>.</p>
+            <button type="button" class="pill-btn primary" id="btnEmptyLoadSlides">Choose Images</button>
+          </div>
+
+          <img class="carousel-img" id="carouselImg" alt="Active slide" hidden>
+          <button type="button" class="nav-arrow prev" id="btnSlidePrev" aria-label="Previous image" hidden>‹</button>
+          <button type="button" class="nav-arrow next" id="btnSlideNext" aria-label="Next image" hidden>›</button>
+
+          <div class="slide-hud" id="slideHud" hidden>
+            <span class="hud-pill" id="slideCounter">1 / 1</span>
+            <span class="hud-name" id="slideName">image.png</span>
+          </div>
+          <div class="slide-progress-track" id="slideProgressTrack" hidden>
+            <div class="slide-progress-fill" id="slideProgressFill"></div>
+          </div>
+        </div>
+
+        <div class="autoplay-bar" id="autoplayBar">
+          <button type="button" class="pill-btn primary" id="btnAutoPlay" aria-pressed="false">▶ Auto Slide</button>
+          <div class="speed-group" role="group" aria-label="Slide interval">
+            <button type="button" class="speed-btn" data-ms="2000">2s</button>
+            <button type="button" class="speed-btn" data-ms="4000">4s</button>
+            <button type="button" class="speed-btn" data-ms="7000">7s</button>
+            <button type="button" class="speed-btn" data-ms="15000">15s</button>
+          </div>
+          <div class="autoplay-right">
+            <button type="button" class="icon-btn" id="btnSlideCopy" title="Copy current image">📋</button>
+            <button type="button" class="icon-btn danger" id="btnSlideDelete" title="Remove current slide">🗑</button>
+          </div>
+        </div>
+
+        <div class="thumb-strip scroller" id="thumbStrip" aria-label="Image thumbnails"></div>
+      </section>
+
+      <!-- PANEL 3: DATE & TIME REMINDERS -->
+      <section class="panel" id="panel-reminders" role="tabpanel" aria-labelledby="tab-reminders" hidden>
+        <form class="reminder-composer" id="reminderForm">
+          <input type="text" class="mac-input" id="remTitleInput" placeholder="Remind me to..." required maxlength="140" autocomplete="off">
+
+          <div class="rem-datetime-row">
+            <label class="field-label">
+              <span>Date</span>
+              <input type="date" class="mac-input compact" id="remDateInput" required>
+            </label>
+            <label class="field-label">
+              <span>Time</span>
+              <input type="time" class="mac-input compact" id="remTimeInput" required>
+            </label>
+            <label class="field-label repeat-field">
+              <span>Repeat</span>
+              <select class="mac-input compact" id="remRepeatInput">
+                <option value="none">Once</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="rem-presets-row">
+            <div class="preset-chips">
+              <button type="button" class="chip-btn" data-preset="5m">+5m</button>
+              <button type="button" class="chip-btn" data-preset="15m">+15m</button>
+              <button type="button" class="chip-btn" data-preset="1h">+1h</button>
+              <button type="button" class="chip-btn" data-preset="tonight">Tonight 8p</button>
+              <button type="button" class="chip-btn" data-preset="tomorrow">Tmrw 9a</button>
+            </div>
+            <div class="rem-submit-group">
+              <button type="button" class="chip-btn active" id="btnRemSound" aria-pressed="true" title="Toggle chime">🔔</button>
+              <button type="submit" class="pill-btn primary">Add</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="rem-list-header">
+          <span class="rem-summary" id="remSummary">No active reminders</span>
+          <button type="button" class="text-link-btn" id="btnClearCompleted" hidden>Clear Done</button>
+        </div>
+
+        <div class="reminders-list scroller" id="remindersList"></div>
+      </section>
+    </main>
+
+    <!-- Drop Zone Overlay -->
+    <div class="drop-overlay" id="dropOverlay" hidden>
+      <div class="drop-card">
+        <span class="drop-icon">✨</span>
+        <strong>Drop images or files here</strong>
+        <span id="dropSubtext">Adds cleanly into your DeskPulse workspace</span>
+      </div>
+    </div>
+
+    <!-- Footer Status & Native Resize Handle -->
+    <footer class="footer">
+      <span class="status-text" id="statusText">Ready</span>
+      <div class="footer-right">
+        <span class="alpha-label" id="alphaLabel">96%</span>
+        <button type="button" class="resize-grip" id="resizeGrip" title="Drag to resize" aria-label="Resize window">◢</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Full-Size Lightbox Multi-Image Carousel Dialog -->
+  <dialog id="lightboxDialog" closedby="any" aria-labelledby="lightboxTitle">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div class="dialog-title-group">
+          <strong id="lightboxTitle">Image Preview</strong>
+          <span class="hud-pill" id="lightboxCounter">1 / 1</span>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="pill-btn subtle" id="btnLbAuto" aria-pressed="false">▶ Auto</button>
+          <button type="button" class="pill-btn subtle" id="btnLbCopy">Copy</button>
+          <button type="button" class="pill-btn subtle" id="btnLbSave">Save As</button>
+          <button type="button" class="pill-btn subtle" id="btnLbOpenExt">Open App</button>
+          <button type="button" class="pill-btn primary" id="btnLbClose" aria-label="Close preview">Done</button>
+        </div>
+      </header>
+      <div class="lightbox-stage">
+        <button type="button" class="nav-arrow prev" id="btnLbPrev" aria-label="Previous image">‹</button>
+        <img id="lightboxImg" alt="Full preview">
+        <button type="button" class="nav-arrow next" id="btnLbNext" aria-label="Next image">›</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Rename Note Tab Dialog -->
+  <dialog id="renameDialog" closedby="any" aria-labelledby="renameDialogTitle">
+    <form class="dialog-card" id="renameForm" method="dialog">
+      <h3 id="renameDialogTitle">Rename Note Tab</h3>
+      <input type="text" class="mac-input" id="renameInput" maxlength="32" required autocomplete="off">
+      <div class="dialog-footer">
+        <button type="button" class="pill-btn subtle" id="btnRenameCancel">Cancel</button>
+        <button type="submit" class="pill-btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
