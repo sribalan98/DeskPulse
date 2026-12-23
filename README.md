@@ -23,3 +23,10 @@ python main.py
 - `Ctrl+L` — Toggle checklist box (`☐` / `☑`)
 - `ArrowLeft` / `ArrowRight` / `Space` — Navigate and toggle Auto-Slide in Slides or Lightbox
 - `Ctrl+Q` — Save & close DeskPulse
+
+## Requirements
+- Windows 10/11
+- Python 3.10+
+
+## License
+MIT — see [LICENSE](LICENSE).
